@@ -1,135 +1,133 @@
-# FemtoRV Physical Implementation: ASIC Flow / Implementación Física de FemtoRV
+# FemtoRV Physical Implementation: ASIC Flow
 
-> 🌐 **Idioma / Language:** Español | [English](README_EN.md)
+> 🌐 **Language:** [Español](README.md) | English
 
-Este repositorio documenta el proceso completo de diseño, síntesis e implementación física (RTL-to-GDS) del núcleo **FemtoRV**, un procesador basado en la arquitectura RISC-V. El objetivo de este proyecto es llevar una descripción de hardware (HDL) hasta un layout listo para fabricación. Además, se utiliza **Tiny Tapeout** con el fin de realizar la fabricación del chip.
+This repository documents the complete design, synthesis and physical implementation process (RTL-to-GDS) of the **FemtoRV** core, a processor based on the RISC-V architecture. The goal of this project is to take a hardware description (HDL) all the way to a layout ready for fabrication. In addition, **Tiny Tapeout** is used to fabricate the chip.
 
 ---
 
-## 1. Processor Architecture / Arquitectura del Procesador (FemtoRV)
+## 1. Processor Architecture (FemtoRV)
 
-El FemtoRV es un núcleo RISC-V diseñado para ser extremadamente ligero y fácil de entender. Antes de iniciar el flujo físico, es crucial entender la microarquitectura que estamos implementando y la interconexión con las memorias y periféricos.
+FemtoRV is a RISC-V core designed to be extremely lightweight and easy to understand. Before starting the physical flow, it is crucial to understand the microarchitecture being implemented and how it connects to the memories and peripherals.
 
-| Puerto         | Dirección     | Descripción                                      |
+| Port           | Direction     | Description                                      |
 | :---           | :---          | :---                                             |
-| clk          | Entrada       | Reloj del sistema.                               |
-| resetn       | Entrada       | Reset activo en bajo.                            |
-| spi_mosi     | Salida        | SPI Flash: Master Out Slave In.                  |
-| spi_miso     | Entrada       | SPI Flash: Master In Slave Out.                  |
-| spi_cs_n     | Salida        | SPI Flash: Chip Select (Activo bajo).            |
-| spi_clk      | Salida        | SPI Flash: Clock.                                |
-| spi_clk_ram  | Salida        | SPI RAM: Clock.                                  |
-| spi_cs_n_ram | Salida        | SPI RAM: Chip Select (Activo bajo).              |
-| spi_miso_ram | Entrada       | SPI RAM: Master In Slave Out.                    |
-| spi_mosi_ram | Salida        | SPI RAM: Master Out Slave In.                    |
-| LEDS         | Salida        | Salida para LED de estado del sistema.           |
-| RXD          | Entrada       | UART: Recepción de datos (Serial In).            |
-| TXD          | Salida        | UART: Transmisión de datos (Serial Out).         |
+| clk          | Input         | System clock.                                    |
+| resetn       | Input         | Active-low reset.                                |
+| spi_mosi     | Output        | SPI Flash: Master Out Slave In.                  |
+| spi_miso     | Input         | SPI Flash: Master In Slave Out.                  |
+| spi_cs_n     | Output        | SPI Flash: Chip Select (active low).             |
+| spi_clk      | Output        | SPI Flash: Clock.                                |
+| spi_clk_ram  | Output        | SPI RAM: Clock.                                  |
+| spi_cs_n_ram | Output        | SPI RAM: Chip Select (active low).               |
+| spi_miso_ram | Input         | SPI RAM: Master In Slave Out.                    |
+| spi_mosi_ram | Output        | SPI RAM: Master Out Slave In.                    |
+| LEDS         | Output        | System status LED output.                        |
+| RXD          | Input         | UART: Data reception (Serial In).                |
+| TXD          | Output        | UART: Data transmission (Serial Out).            |
 
 
-Mapeo de las señales internas a los pines estandarizados del proyecto Tiny Tapeout 08.
+Mapping of the internal signals to the standard pins of the Tiny Tapeout 08 project.
 
-| Pin TinyTapeout | Dirección | Señal Interna (femto.v) | Descripción / Función         |
+| Tiny Tapeout Pin | Direction | Internal Signal (femto.v) | Description / Function        |
 | :---            | :---      | :---                      | :---                          |
-| ui_in[0]      | Entrada   | spi_miso                | SPI Flash MISO                |
-| ui_in[1]      | Entrada   | spi_miso_ram            | SPI RAM MISO                  |
-| ui_in[2]      | Entrada   | RXD                     | UART RX (Recepción)           |
-| ui_in[7:3]    | Entrada   | N/A                       | No conectados / Reservados |
-| uo_out[0]     | Salida    | spi_mosi                | SPI Flash MOSI                |
-| uo_out[1]     | Salida    | spi_mosi_ram            | SPI RAM MOSI                  |
-| uo_out[2]     | Salida    | spi_cs_n                | SPI Flash Chip Select         |
-| uo_out[3]     | Salida    | spi_cs_n_ram            | SPI RAM Chip Select           |
-| uo_out[4]     | Salida    | spi_clk_ram             | SPI RAM Clock                 |
-| uo_out[5]     | Salida    | spi_clk                 | SPI Flash Clock               |
-| uo_out[6]     | Salida    | LEDS                    | LEDs de usuario               |
-| uo_out[7]     | Salida    | TXD                     | UART TX (Transmisión)         |
-| uio_out[7:0]  | Bidir     | N/A                       | No conectados / Reservados |
-| clk           | Entrada   | clk                     | Reloj global                  |
-| rst_n         | Entrada   | resetn                  | Reset global (Activo bajo)    |
-| ena           | Entrada   | N/A                       | Enable (Siempre 1)            |
+| ui_in[0]      | Input     | spi_miso                | SPI Flash MISO                |
+| ui_in[1]      | Input     | spi_miso_ram            | SPI RAM MISO                  |
+| ui_in[2]      | Input     | RXD                     | UART RX (Receive)             |
+| ui_in[7:3]    | Input     | N/A                       | Not connected / Reserved     |
+| uo_out[0]     | Output    | spi_mosi                | SPI Flash MOSI                |
+| uo_out[1]     | Output    | spi_mosi_ram            | SPI RAM MOSI                  |
+| uo_out[2]     | Output    | spi_cs_n                | SPI Flash Chip Select         |
+| uo_out[3]     | Output    | spi_cs_n_ram            | SPI RAM Chip Select           |
+| uo_out[4]     | Output    | spi_clk_ram             | SPI RAM Clock                 |
+| uo_out[5]     | Output    | spi_clk                 | SPI Flash Clock               |
+| uo_out[6]     | Output    | LEDS                    | User LEDs                     |
+| uo_out[7]     | Output    | TXD                     | UART TX (Transmit)            |
+| uio_out[7:0]  | Bidir     | N/A                       | Not connected / Reserved     |
+| clk           | Input     | clk                     | Global clock                  |
+| rst_n         | Input     | resetn                  | Global reset (active low)     |
+| ena           | Input     | N/A                       | Enable (always 1)            |
 
 ---
 
-## 2. VLSI Design Flow / Flujo de Diseño VLSI (ASIC Flow)
+## 2. VLSI Design Flow (ASIC Flow)
 
-Para materializar el FemtoRV en silicio, se siguió un flujo de diseño riguroso dividido en dos grandes etapas: **Frontend** (Diseño Lógico) y **Backend** (Diseño Físico).
+To turn FemtoRV into silicon, a rigorous design flow was followed, divided into two main stages: **Frontend** (logic design) and **Backend** (physical design).
 
-### 2.1. Logic & Functional Design (Frontend) / Diseño Lógico y Funcional
-Esta etapa se centra en la descripción del comportamiento del procesador y su traducción a compuertas lógicas digitales.
+### 2.1. Logic & Functional Design (Frontend)
+This stage focuses on describing the processor's behavior and translating it into digital logic gates.
 
 ![Logical Design Flow](Documents/ASIC_Flow/VLSI_design_flow1.png)
 *(Reference Diagram 1: Frontend Flow)*
 
-Basado en el diagrama anterior, los pasos ejecutados fueron:
+Based on the diagram above, the steps carried out were:
 
-1.  **System Specification & Architectural Design (Especificación):** Definición de requisitos del FemtoRV, es decir, entradas y salidas hacia los periféricos y formas de comunicación con el procesador.
-2.  **RTL Description / HDL (Diseño RTL):** Escritura del código en Verilog.
-3.  **Functional Verification (Verificación Funcional):** Simulación del RTL para asegurar que el procesador ejecuta las instrucciones correctamente.
-4.  **Logic Synthesis (Síntesis Lógica):** Transformación del código RTL a un *Gate Level Netlist*.
-5.  **Logic Verification (Verificación Lógica):** Validación del Netlist.
+1.  **System Specification & Architectural Design:** Definition of the FemtoRV requirements, that is, the inputs and outputs to the peripherals and the ways of communicating with the processor.
+2.  **RTL Description / HDL:** Writing the code in Verilog.
+3.  **Functional Verification:** Simulating the RTL to make sure the processor executes instructions correctly.
+4.  **Logic Synthesis:** Transforming the RTL code into a *Gate Level Netlist*.
+5.  **Logic Verification:** Validating the netlist.
 
-### 2.2. Physical Design (Backend) / Diseño Físico
-Una vez obtenidas las compuertas lógicas, el siguiente reto es colocarlas físicamente en el área del chip.
+### 2.2. Physical Design (Backend)
+Once the logic gates are obtained, the next challenge is to physically place them in the chip area.
 
 ![Physical Design Flow](Documents/ASIC_Flow/VLSI_design_flow2.png)
 *(Reference Diagram 2: Backend Flow)*
 
-Siguiendo el flujo detallado en la imagen, el proceso consta de:
+Following the flow shown in the image, the process consists of:
 
-1.  **Partitioning & Chip Planning (Planificación):** Definición del Floorplan y pines.
-2.  **Placement (Colocación):** Ubicación óptima de las celdas estándar.
-3.  **Clock Tree Synthesis - CTS (Síntesis del Árbol de Reloj):** Distribución sincronizada del reloj.
-4.  **Signal Routing (Enrutado):** Conexión física de todas las celdas.
-5.  **Timing Closure (Cierre de Tiempos):** Verificación de *Setup* y *Hold*.
-6.  **Physical Verification (Verificación Física):** DRC, LVS y generación de GDSII para fabricación.
+1.  **Partitioning & Chip Planning:** Definition of the floorplan and pins.
+2.  **Placement:** Optimal placement of the standard cells.
+3.  **Clock Tree Synthesis (CTS):** Synchronized clock distribution.
+4.  **Signal Routing:** Physical connection of all the cells.
+5.  **Timing Closure:** *Setup* and *Hold* verification.
+6.  **Physical Verification:** DRC, LVS and GDSII generation for fabrication.
 
 ---
 
-## 3. Fabrication Platform & Template / Plataforma de Fabricación y Plantilla
+## 3. Fabrication Platform & Template
 
-Este proyecto fue diseñado específicamente para ser fabricado a través de **Tiny Tapeout**.
+This project was designed specifically to be fabricated through **Tiny Tapeout**.
 
 ### Tiny Tapeout: Quicker, easier and cheaper to make your own chip!
 
-**What is Tiny Tapeout? / ¿Qué es Tiny Tapeout?**
+**What is Tiny Tapeout?**
 > Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
->
-> *Tiny Tapeout es un proyecto educativo que tiene como objetivo hacer que sea más fácil y barato que nunca fabricar tus diseños digitales y analógicos en un chip real.*
 
-To learn more and get started, visit / Para aprender más visita: [tinytapeout.com](https://tinytapeout.com).
+To learn more and get started, visit: [tinytapeout.com](https://tinytapeout.com).
 
-### Project Template Usage / Uso de la Plantilla del Proyecto
+### Project Template Usage
 
-Para garantizar la integración correcta en el chip compartido, fue **necesario utilizar el template base oficial**. Esto asegura que el diseño cumpla con las restricciones de pines, área y configuración del entorno de Github Actions.
+To guarantee correct integration into the shared chip, it was **necessary to use the official base template**. This ensures the design meets the pin, area and GitHub Actions environment configuration constraints.
 
-* **Base Template / Plantilla Base:** Tiny Tapeout Verilog Project Template:https://github.com/TinyTapeout/ttsky-verilog-template
-* **Project Repository / Repositorio del Proyecto:** `EstebanUnal-Hub/VLSI-UNAL`:https://github.com/EstebanUnal-Hub/FemtoRV_UN
-* **Significance / Importancia:** Esta plantilla preconfigura el entorno de **OpenLane** y las definiciones de pines necesarias para el shuttle de fabricación.
+* **Base Template:** Tiny Tapeout Verilog Project Template: https://github.com/TinyTapeout/ttsky-verilog-template
+* **Project Repository:** `EstebanUnal-Hub/VLSI-UNAL`: https://github.com/EstebanUnal-Hub/FemtoRV_UN
+* **Significance:** This template preconfigures the **OpenLane** environment and the pin definitions required for the fabrication shuttle.
 
 ---
 
-## 4. Tools & Environment / Herramientas y Entorno
+## 4. Tools & Environment
 
-Para replicar este diseño, se requiere un entorno basado en Linux (Ubuntu recomendado). A continuación, se describen las herramientas utilizadas y su función específica dentro del flujo ASIC descrito en la **Sección 2**.
+To replicate this design, a Linux-based environment is required (Ubuntu recommended). The tools used and their specific role within the ASIC flow described in **Section 2** are described below.
 
-### Tool Description / Descripción de las Herramientas
+### Tool Description
 
-* **OpenLane (The Orchestrator):** Es la herramienta principal que automatiza todo el flujo **RTL-to-GDSII**. OpenLane conecta y coordina todas las demás herramientas (Yosys, OpenROAD, Magic, etc.) para pasar de la Sección 2.1 a la 2.2 de forma automatizada.
-* **Icarus Verilog & GTKWave:** Pertenecen a la etapa de **Functional Verification** (Sección 2.1). Icarus compila y simula el código Verilog del FemtoRV, y GTKWave permite visualizar las ondas para depurar errores.
-* **Yosys:** Ejecuta la **Logic Synthesis** (Sección 2.1). Traduce el código Verilog legible por humanos a una lista de compuertas (Netlist) optimizada.
-* **OpenSTA:** Crítico para el **Timing Closure** (Sección 2.2). Realiza el análisis estático de tiempo para asegurar que el procesador cumpla con las frecuencias requeridas sin violaciones de *Setup* o *Hold*.
-* **Magic VLSI:** Utilizado en la **Physical Verification** (Sección 2.2). Permite visualizar el layout final (.gds) y realizar comprobaciones de reglas de diseño (DRC).
-* **Ngspice:** Simulador de circuitos a nivel transistor, útil para validaciones analógicas y caracterización.
-* **Xyce:** Simulador de circuitos paralelo de alto rendimiento desarrollado por Sandia National Laboratories, utilizado para simulaciones SPICE post-layout con capacidad de procesamiento paralelo mediante MPI.
+* **OpenLane (The Orchestrator):** The main tool that automates the entire **RTL-to-GDSII** flow. OpenLane connects and coordinates all the other tools (Yosys, OpenROAD, Magic, etc.) to go from Section 2.1 to Section 2.2 automatically.
+* **Icarus Verilog & GTKWave:** Belong to the **Functional Verification** stage (Section 2.1). Icarus compiles and simulates the FemtoRV Verilog code, and GTKWave lets you view the waveforms to debug errors.
+* **Yosys:** Performs **Logic Synthesis** (Section 2.1). It translates human-readable Verilog code into an optimized list of gates (netlist).
+* **OpenSTA:** Critical for **Timing Closure** (Section 2.2). It performs static timing analysis to make sure the processor meets the required frequencies without *Setup* or *Hold* violations.
+* **Magic VLSI:** Used in **Physical Verification** (Section 2.2). It lets you view the final layout (.gds) and run design rule checks (DRC).
+* **Ngspice:** Transistor-level circuit simulator, useful for analog validation and characterization.
+* **Xyce:** High-performance parallel circuit simulator developed by Sandia National Laboratories, used for post-layout SPICE simulations with parallel processing through MPI.
 
 ---
 
-### Installation Guide / Guía de Instalación
+### Installation Guide
 
-A continuación se detallan los comandos para configurar las herramientas en el entorno de Ubuntu.
+The commands to set up the tools on Ubuntu are detailed below.
 
 #### 1. Yosys
-Framework para síntesis Verilog-RTL 
+Framework for Verilog-RTL synthesis.
 
 ```bash
 git clone https://github.com/YosysHQ/yosys.git
@@ -142,21 +140,21 @@ sudo make install
 ```
 
 #### 2. Icarus Verilog
-Compilador Verilog que genera netlists y soporta múltiples estándares.
+Verilog compiler that generates netlists and supports multiple standards.
 
 ```bash
 sudo apt-get install iverilog
 ```
 
 #### 3. GTKWave
-Visualizador de ondas compatible con VCD.
+VCD-compatible waveform viewer.
 
 ```bash
 sudo apt install gtkwave
 ```
 
 #### 4. ngspice
-Simulador SPICE de código abierto. Simulador para circuitos eléctricos y electrónicos, soporta JFETs, bipolar y transistores MOS, además de elementos pasivos como resistencias, inductores, condensadores, diodos, líneas de transmisión entre otros equipos. Todo se interconecta en un netlist. Los circuitos digitales son simulados desde compuertas a circuitos completos. Y la salida son una o más gráficas de corriente, voltaje, u otras señales eléctricas y pueden ser guardadas en un archivo de datos.
+Open-source SPICE simulator. A simulator for electrical and electronic circuits that supports JFETs, bipolar and MOS transistors, as well as passive elements such as resistors, inductors, capacitors, diodes and transmission lines, among others. Everything is interconnected in a netlist. Digital circuits are simulated from gates up to complete circuits. The output is one or more plots of current, voltage or other electrical signals, which can be saved to a data file.
 
 ```bash
 sudo apt-get install build-essential
@@ -172,7 +170,7 @@ sudo make install
 ```
 
 #### 5. OpenSTA
-Verificador de timing estático. Puede ser usado para verificar el timing de un diseño por medio de formatos de archivos estándar como verilog netlist, Liberty library, SDC timing constraints, SDF delay annotation y SPEF parasitics.
+Static timing verifier. It can be used to verify a design's timing using standard file formats such as Verilog netlist, Liberty library, SDC timing constraints, SDF delay annotation and SPEF parasitics.
 
 ```bash
 sudo apt-get install cmake clang gcc tcl swig bison flex
@@ -187,7 +185,7 @@ sudo make install
 ```
 
 #### 6. Magic
-Herramienta de layout. Magic es una herramienta de EDA para diseño físico basado en VLSI desarrollada inicialmente en UC Berkeley.
+Layout tool. Magic is an EDA tool for VLSI physical design, originally developed at UC Berkeley.
 
 ```bash
 sudo apt-get install m4 tcsh csh libx11-dev tcl-dev tk-dev libcairo2-dev mesa-common-dev libglu1-mesa-dev libncurses-dev
@@ -200,7 +198,7 @@ sudo make install
 ```
 
 #### 7. OpenLane & Docker
-Flujo RTL-to-GDSII.
+RTL-to-GDSII flow.
 
 ```bash
 sudo apt-get update
@@ -218,7 +216,7 @@ sudo groupadd docker
 sudo usermod -aG docker $USER
 ```
 
-Instalación de OpenLane:
+OpenLane installation:
 
 ```bash
 cd $HOME
@@ -230,9 +228,9 @@ make test
 
 #### 8. PDKs & Xyce
 
-**8.1. Instalación de Open PDK (SKY130)**
+**8.1. Open PDK (SKY130) Installation**
 
-El PDK (Process Design Kit) de SkyWater 130nm es necesario para la implementación física del diseño.
+The SkyWater 130nm PDK (Process Design Kit) is required for the physical implementation of the design.
 
 ```bash
 git clone git://opencircuitdesign.com/open_pdks
@@ -251,9 +249,9 @@ make
 sudo make install
 ```
 
-**8.2. Instalación de Xyce**
+**8.2. Xyce Installation**
 
-Xyce es un simulador de circuitos paralelo de alto rendimiento, útil para simulaciones analógicas avanzadas.
+Xyce is a high-performance parallel circuit simulator, useful for advanced analog simulations.
 
 ```bash
 git clone https://github.com/ChipFlow/Xyce-build.git
@@ -262,17 +260,17 @@ cd Xyce-build/
 sudo make install prefix=/usr/local
 ```
 
-**Uso de Xyce:**
+**Using Xyce:**
 ```bash
 mpirun -np <# procs> Xyce [options] <netlist filename>
 ```
 
-**Recursos adicionales:**
+**Additional resources:**
 - RISC-V Python Model: https://pypi.org/project/riscv-model/#files
 
-#### 9. PySpice y herramientas de análisis
+#### 9. PySpice and analysis tools
 
-**Instalación de dependencias Python para análisis de resultados SPICE:**
+**Installing Python dependencies for SPICE results analysis:**
 
 ```bash
 pip3 install ltspice matplotlib numpy scipy
@@ -280,73 +278,73 @@ pip3 install ltspice matplotlib numpy scipy
 
 ---
 
-## 5. Implementation & Practical Flow / Implementación y Flujo Práctico
+## 5. Implementation & Practical Flow
 
-Esta sección describe el flujo práctico de implementación del FemtoRV siguiendo el **ASIC Flow** descrito en la Sección 2. El proceso comienza con la verificación funcional del diseño RTL mediante simulación.
+This section describes the practical implementation flow of FemtoRV following the **ASIC Flow** described in Section 2. The process starts with the functional verification of the RTL design through simulation.
 
-### 5.1. Estructura del Proyecto
+### 5.1. Project Structure
 
-El repositorio contiene la carpeta principal `femtoRV_ASIC_Flow/`, organizada de la siguiente manera:
+The repository contains the main folder `femtoRV_ASIC_Flow/`, organized as follows:
 
 ```
 femtoRV_ASIC_Flow/
-├── sim/                      # Directorio de simulación
-│   ├── cores/                # Modelos de simulación
-│   │   ├── sim_spi_flash/    # Modelo de memoria flash SPI
-│   │   └── sim_spi_ram/      # Modelo de memoria RAM SPI
-│   ├── src/                  # Código fuente RTL
-│   │   ├── femto.v           # Top level del diseño
-│   │   ├── femtorv32_quark.v # Core RISC-V
-│   │   ├── perip_uart.v      # Periférico UART
-│   │   ├── uart.v            # Módulo UART
-│   │   ├── MappedSPIFlash.v  # Interfaz SPI Flash
-│   │   ├── MappedSPIRAM.v    # Interfaz SPI RAM
-│   │   └── proyect.v         # Interfaz SPI RAM
-│   ├── tt_um_femto_TB.v      # Testbench principal
-│   ├── firmware.hex          # Firmware compilado
-│   └── tt_um_femto_sim_verilog_2.gtkw  # Configuración GTKWave
-├── firmware/                 # Directorio de firmware
-│   └── asm/                  # Código ensamblador y C
-└── spice/                    # Directorio de simulación SPICE
-    ├── tim_to_pwl.py         # Script conversión TIM → PWL
-    ├── plot_femto.py         # Script visualización resultados
-    ├── Makefile              # Automatización simulación Xyce
-    └── femto.cir             # Testbench SPICE generado
+├── sim/                      # Simulation directory
+│   ├── cores/                # Simulation models
+│   │   ├── sim_spi_flash/    # SPI flash memory model
+│   │   └── sim_spi_ram/      # SPI RAM memory model
+│   ├── src/                  # RTL source code
+│   │   ├── femto.v           # Design top level
+│   │   ├── femtorv32_quark.v # RISC-V core
+│   │   ├── perip_uart.v      # UART peripheral
+│   │   ├── uart.v            # UART module
+│   │   ├── MappedSPIFlash.v  # SPI Flash interface
+│   │   ├── MappedSPIRAM.v    # SPI RAM interface
+│   │   └── proyect.v         # SPI RAM interface
+│   ├── tt_um_femto_TB.v      # Main testbench
+│   ├── firmware.hex          # Compiled firmware
+│   └── tt_um_femto_sim_verilog_2.gtkw  # GTKWave configuration
+├── firmware/                 # Firmware directory
+│   └── asm/                  # Assembly and C code
+└── spice/                    # SPICE simulation directory
+    ├── tim_to_pwl.py         # TIM → PWL conversion script
+    ├── plot_femto.py         # Results plotting script
+    ├── Makefile              # Xyce simulation automation
+    └── femto.cir             # Generated SPICE testbench
 ```
 
-### 5.2. Functional Verification (Paso 3 del Frontend)
+### 5.2. Functional Verification (Frontend Step 3)
 
-Esta etapa corresponde al **paso 3** del flujo Frontend descrito en la Sección 2.1: **Verificación Funcional**. El objetivo es simular el RTL para asegurar que el procesador ejecuta las instrucciones correctamente.
+This stage corresponds to **step 3** of the Frontend flow described in Section 2.1: **Functional Verification**. The goal is to simulate the RTL to make sure the processor executes instructions correctly.
 
-#### 5.2.1. Generación del Firmware
+#### 5.2.1. Firmware Generation
 
-Antes de simular el procesador, es necesario generar el **firmware** que será ejecutado por el FemtoRV. Este firmware se compila en formato `.hex` para ser cargado en la memoria del procesador.
+Before simulating the processor, the **firmware** that FemtoRV will run must be generated. This firmware is compiled into `.hex` format so it can be loaded into the processor's memory.
 
-**Ubicación:** `femtoRV_ASIC_Flow/firmware/asm/`
+**Location:** `femtoRV_ASIC_Flow/firmware/asm/`
 
-**Componentes del Firmware:**
-- `calculator.c` - Programa principal (calculadora)
-- `bin_to_bcd.c`, `mult.c`, `div.c` - Operaciones matemáticas
-- `putchar.c`, `getchar.c` - Funciones de I/O UART
-- `wait.c` - Funciones de temporización
-- `bram.ld` - Linker script para mapa de memoria
+**Firmware Components:**
+- `calculator.c` - Main program (calculator)
+- `bin_to_bcd.c`, `mult.c`, `div.c` - Math operations
+- `putchar.c`, `getchar.c` - UART I/O functions
+- `wait.c` - Timing functions
+- `bram.ld` - Linker script for the memory map
 
-**Toolchain Requerido:**
+**Required Toolchain:**
 ```bash
-# Toolchain RISC-V de 32 bits
+# 32-bit RISC-V toolchain
 export PATH="/opt/riscv32/bin:$PATH"
 
-# Verificar instalación
+# Verify installation
 command -v riscv32-unknown-elf-ld
 riscv32-unknown-elf-ld --version
 ```
 
-**Proceso de Compilación:**
+**Build Process:**
 
-El Makefile automatiza la compilación cruzada del firmware:
+The Makefile automates cross-compiling the firmware:
 
 ```makefile
-# Variables del toolchain
+# Toolchain variables
 CROSS   = riscv32-unknown-elf
 CC      = $(CROSS)-gcc
 AS      = $(CROSS)-as
@@ -355,155 +353,155 @@ OBJCOPY = $(CROSS)-objcopy
 AFLAGS  = -march=rv32i -mabi=ilp32
 ```
 
-**Comandos de compilación:**
+**Build commands:**
 
 ```bash
 cd femtoRV_ASIC_Flow/firmware/asm/
 
-# Compilar todos los archivos .c y .S
+# Compile all .c and .S files
 make
 
-# Esto genera:
-# - firmware.elf      (ejecutable linkado)
-# - firmware.bin      (binario)
-# - firmware.hex      (formato hexadecimal para simulación)
-# - firmware_flash.hex (formato para flash)
-# - firmware.lst      (listado ensamblador)
-# - firmware.map      (mapa de memoria)
+# This generates:
+# - firmware.elf      (linked executable)
+# - firmware.bin      (binary)
+# - firmware.hex      (hexadecimal format for simulation)
+# - firmware_flash.hex (format for flash)
+# - firmware.lst      (assembly listing)
+# - firmware.map      (memory map)
 ```
 
-El archivo `firmware.hex` es copiado automáticamente al directorio `sim/` para ser usado en la simulación.
+The `firmware.hex` file is automatically copied to the `sim/` directory to be used in the simulation.
 
-**Notas importantes:**
-- El linker script `bram.ld` define el mapa de memoria del procesador
-- Se utiliza la herramienta `firmware_words` para convertir el ELF a formato hex compatible
-- La compilación usa `-march=rv32i` (arquitectura RISC-V de 32 bits, set de instrucciones base)
-- Memoria RAM configurada: 16384 bytes (16 KB)
+**Important notes:**
+- The `bram.ld` linker script defines the processor's memory map
+- The `firmware_words` tool is used to convert the ELF into a compatible hex format
+- The build uses `-march=rv32i` (32-bit RISC-V architecture, base instruction set)
+- Configured RAM: 16384 bytes (16 KB)
 
-#### 5.2.2. Simulación con Icarus Verilog
+#### 5.2.2. Simulation with Icarus Verilog
 
-Una vez generado el firmware, se procede con la simulación RTL usando **Icarus Verilog** (iverilog) y **GTKWave**.
+Once the firmware is generated, the RTL simulation is run using **Icarus Verilog** (iverilog) and **GTKWave**.
 
-**Ubicación:** `femtoRV_ASIC_Flow/sim/`
+**Location:** `femtoRV_ASIC_Flow/sim/`
 
-**Archivos de Simulación:**
+**Simulation Files:**
 
-| Archivo | Descripción |
+| File | Description |
 |---------|-------------|
-| `tt_um_femto_TB.v` | Testbench principal que instancia el diseño completo |
-| `firmware.hex` | Firmware compilado para ejecución |
-| `tt_um_femto_sim_verilog_2.gtkw` | Configuración de visualización de ondas |
+| `tt_um_femto_TB.v` | Main testbench that instantiates the complete design |
+| `firmware.hex` | Compiled firmware to execute |
+| `tt_um_femto_sim_verilog_2.gtkw` | Waveform view configuration |
 
 
-**Proceso de Simulación:**
+**Simulation Process:**
 
-El Makefile automatiza el proceso completo:
+The Makefile automates the whole process:
 
 ```bash
 cd femtoRV_ASIC_Flow/sim/
 
-# Ejecutar simulación completa
+# Run the full simulation
 make sim
 ```
 
-**Detalles del proceso:**
+**Process details:**
 
 ```makefile
-# 1. Limpiar archivos previos
+# 1. Clean previous files
 rm -f a.out *.vcd
 
-# 2. Compilar con iverilog
+# 2. Compile with iverilog
 iverilog -DBENCH -DSIM -DPASSTHROUGH_PLL \
          -DBOARD_FREQ=27 -DCPU_FREQ=27 \
          tt_um_femto_TB.v ${OBJS} ${SIM_OBJS}
 
-# 3. Ejecutar simulación con vvp
+# 3. Run the simulation with vvp
 vvp a.out
 
-# 4. Visualizar resultados con GTKWave
+# 4. View the results with GTKWave
 gtkwave tt_um_femto_TB.vcd
 ```
 
-**Macros de Compilación:**
-- `-DBENCH`: Habilita modo banco de pruebas
-- `-DSIM`: Activa características específicas de simulación
-- `-DPASSTHROUGH_PLL`: PLL en modo bypass
-- `-DBOARD_FREQ=27`: Frecuencia del board de 27 MHz
-- `-DCPU_FREQ=27`: Frecuencia de CPU de 27 MHz
+**Compilation Macros:**
+- `-DBENCH`: Enables testbench mode
+- `-DSIM`: Enables simulation-specific features
+- `-DPASSTHROUGH_PLL`: PLL in bypass mode
+- `-DBOARD_FREQ=27`: 27 MHz board frequency
+- `-DCPU_FREQ=27`: 27 MHz CPU frequency
 
-**Archivos RTL Incluidos:**
+**Included RTL Files:**
 ```makefile
 OBJS = src/femto.v              # Top level
-OBJS+= src/femtorv32_quark.v    # Core RISC-V
-OBJS+= src/perip_uart.v         # Periférico UART
-OBJS+= src/uart.v               # Controlador UART
-OBJS+= src/MappedSPIFlash.v     # Interfaz Flash
-OBJS+= src/MappedSPIRAM.v       # Interfaz RAM
+OBJS+= src/femtorv32_quark.v    # RISC-V core
+OBJS+= src/perip_uart.v         # UART peripheral
+OBJS+= src/uart.v               # UART controller
+OBJS+= src/MappedSPIFlash.v     # Flash interface
+OBJS+= src/MappedSPIRAM.v       # RAM interface
 
-SIM_OBJS = cores/sim_spi_flash/spiflash.v  # Modelo Flash
-SIM_OBJS+= cores/sim_spi_ram/spiram.v      # Modelo RAM
+SIM_OBJS = cores/sim_spi_flash/spiflash.v  # Flash model
+SIM_OBJS+= cores/sim_spi_ram/spiram.v      # RAM model
 ```
 
-#### 5.2.3. Visualización y Análisis con GTKWave
+#### 5.2.3. Visualization and Analysis with GTKWave
 
-GTKWave permite visualizar las señales de simulación y verificar el comportamiento del procesador.
+GTKWave lets you view the simulation signals and verify the processor's behavior.
 
-**Cargar configuración guardada:**
+**Load saved configuration:**
 ```bash
 gtkwave tt_um_femto_TB.vcd tt_um_femto_sim_verilog_2.gtkw
 ```
 
-El archivo `.gtkw` contiene una configuración previa con las señales más relevantes organizadas:
-- Señales de reloj y reset
-- Bus de instrucciones y datos
-- Señales UART (TX/RX)
-- Interfaces SPI (Flash y RAM)
-- Estado interno del procesador
+The `.gtkw` file contains a saved configuration with the most relevant signals organized:
+- Clock and reset signals
+- Instruction and data bus
+- UART signals (TX/RX)
+- SPI interfaces (Flash and RAM)
+- Internal processor state
 
-**Verificación durante la simulación:**
+**Checks during simulation:**
 
-Durante la simulación se debe verificar:
-1. ✅ El procesador inicia correctamente tras el reset
-2. ✅ Las instrucciones se fetch desde la memoria correctamente
-3. ✅ La ALU ejecuta operaciones matemáticas
-4. ✅ La UART transmite y recibe datos
-5. ✅ Los accesos a memoria SPI funcionan correctamente
-6. ✅ El firmware se ejecuta sin bloqueos
+During the simulation, verify that:
+1. ✅ The processor starts correctly after reset
+2. ✅ Instructions are fetched from memory correctly
+3. ✅ The ALU executes math operations
+4. ✅ The UART transmits and receives data
+5. ✅ SPI memory accesses work correctly
+6. ✅ The firmware runs without hanging
 
-**Captura de simulación GTKWave:**
+**GTKWave simulation capture:**
 
-![Simulación GTKWave del FemtoRV](Documents/SIM/GTKWAVE.png)
-*Simulación funcional del procesador FemtoRV ejecutando el firmware de calculadora. Se observan las señales de reloj, contador de programa, y comunicación UART.*
+![FemtoRV GTKWave simulation](Documents/SIM/GTKWAVE.png)
+*Functional simulation of the FemtoRV processor running the calculator firmware. The clock, program counter and UART communication signals can be seen.*
 
-#### 5.2.4. Exportación de Señales para Simulación Post-Layout
+#### 5.2.4. Exporting Signals for Post-Layout Simulation
 
-Una vez verificado el comportamiento funcional del diseño, es necesario exportar las señales de interés desde GTKWave para su posterior uso en simulaciones SPICE post-layout.
+Once the functional behavior of the design has been verified, the signals of interest must be exported from GTKWave for later use in post-layout SPICE simulations.
 
-**Exportar señales a formato TIM:**
+**Export signals to TIM format:**
 
-Desde GTKWave, seleccionar las señales relevantes (clk, reset, señales de entrada/salida) y exportarlas:
+In GTKWave, select the relevant signals (clk, reset, input/output signals) and export them:
 
 ```
 File → Export → Write TIM File As 
 ```
 
-Esto genera un archivo de texto con los valores de las señales en función del tiempo, compatible para conversión a formato PWL (Piecewise Linear) utilizado en SPICE.
+This generates a text file with the signal values over time, suitable for conversion to the PWL (Piecewise Linear) format used in SPICE.
 
 ---
 
-### 5.3. Logic Synthesis con OpenLane (Paso 4 del Frontend)
+### 5.3. Logic Synthesis with OpenLane (Frontend Step 4)
 
-Una vez completada la verificación funcional, el siguiente paso es sintetizar el diseño RTL a un netlist de compuertas utilizando **OpenLane**.
+Once functional verification is complete, the next step is to synthesize the RTL design into a gate netlist using **OpenLane**.
 
-#### 5.3.1. Preparación del Entorno OpenLane
+#### 5.3.1. Preparing the OpenLane Environment
 
-**Dar permisos a la carpeta del PDK:**
+**Grant permissions on the PDK folder:**
 
 ```bash
 sudo chown -R $USER:$USER /home/linux/.volare
 ```
 
-**Iniciar OpenLane:**
+**Start OpenLane:**
 
 ```bash
 cd ~/OpenLane
@@ -511,31 +509,31 @@ make pdk
 make mount
 ```
 
-#### 5.3.2. Configuración del Diseño FemtoRV
+#### 5.3.2. FemtoRV Design Configuration
 
-**Crear estructura de diseño:**
+**Create the design structure:**
 
 ```bash
-# Dentro del contenedor de OpenLane
+# Inside the OpenLane container
 ./flow.tcl -design femto -init_design_config -add_to_designs
 ```
 
-Esto crea la estructura:
+This creates the structure:
 ```
 OpenLane/designs/femto/
-├── src/              # Copiar aquí los archivos .v del diseño
-└── config.json       # Archivo de configuración
+├── src/              # Copy the design's .v files here
+└── config.json       # Configuration file
 ```
 
-**Copiar archivos fuente:**
+**Copy source files:**
 
 ```bash
 cp femtoRV_ASIC_Flow/sim/src/*.v ~/OpenLane/designs/femto/src/
 ```
 
-#### 5.3.3. Configuración de Parámetros de Síntesis
+#### 5.3.3. Synthesis Parameter Configuration
 
-Editar el archivo `config.json` dentro de `~/OpenLane/designs/femto/`:
+Edit the `config.json` file inside `~/OpenLane/designs/femto/`:
 
 ```json
 {
@@ -553,38 +551,38 @@ Editar el archivo `config.json` dentro de `~/OpenLane/designs/femto/`:
 }
 ```
 
-**Parámetros clave:**
-- `CLOCK_PERIOD: 30.0` → Período de reloj de 30 ns (33.3 MHz). **Ajustar si hay errores de timing.**
-- `DESIGN_IS_CORE: true` → Indica que es un diseño de núcleo completo
-- `PL_RESIZER_*` → Optimizaciones de timing durante placement
-- `FP_PDN_*` → Offsets para la red de distribución de potencia
+**Key parameters:**
+- `CLOCK_PERIOD: 30.0` → 30 ns clock period (33.3 MHz). **Adjust if there are timing errors.**
+- `DESIGN_IS_CORE: true` → Indicates that this is a complete core design
+- `PL_RESIZER_*` → Timing optimizations during placement
+- `FP_PDN_*` → Offsets for the power distribution network
 
-#### 5.3.4. Ejecución del Flujo RTL-to-GDSII
+#### 5.3.4. Running the RTL-to-GDSII Flow
 
-**Ejecutar flujo completo:**
+**Run the full flow:**
 
 ```bash
 ./flow.tcl -design femto -tag full_guide -overwrite
 ```
 
-Este comando ejecuta automáticamente:
-1. ✅ **Synthesis** (Yosys) - Conversión RTL a netlist
-2. ✅ **Floorplanning** - Definición del área del chip
-3. ✅ **Placement** - Colocación de celdas estándar
-4. ✅ **CTS** - Síntesis del árbol de reloj
-5. ✅ **Routing** - Enrutado de señales
+This command automatically runs:
+1. ✅ **Synthesis** (Yosys) - RTL to netlist conversion
+2. ✅ **Floorplanning** - Chip area definition
+3. ✅ **Placement** - Standard cell placement
+4. ✅ **CTS** - Clock tree synthesis
+5. ✅ **Routing** - Signal routing
 6. ✅ **Verification** - DRC, LVS, antenna checks
-7. ✅ **GDSII Generation** - Layout final
+7. ✅ **GDSII Generation** - Final layout
 
-**Resultados generados:**
+**Generated results:**
 
 ```
 ~/OpenLane/designs/femto/runs/full_guide/results/
 ├── final/
 │   ├── gds/
-│   │   └── femto.gds          # Layout GDSII
+│   │   └── femto.gds          # GDSII layout
 │   ├── mag/
-│   │   └── femto.mag          # Layout en formato Magic
+│   │   └── femto.mag          # Layout in Magic format
 │   ├── def/
 │   │   └── femto.def          # Design Exchange Format
 │   └── lef/
@@ -594,114 +592,109 @@ Este comando ejecuta automáticamente:
 
 ---
 
-### 5.4. Post-Layout Extraction con Magic (Paso 6 del Backend)
+### 5.4. Post-Layout Extraction with Magic (Backend Step 6)
 
-Una vez generado el layout físico (.mag), es necesario extraer el netlist SPICE con parásitos (capacitancias, resistencias) para realizar simulaciones realistas post-layout.
+Once the physical layout (.mag) is generated, the SPICE netlist with parasitics (capacitances, resistances) must be extracted to run realistic post-layout simulations.
 
-#### 5.4.1. Preparar Archivos Magic
+#### 5.4.1. Preparing the Magic Files
 
-**Navegar al directorio de resultados:**
+**Go to the results directory:**
 
 ```bash
 cd ~/OpenLane/designs/femto/runs/full_guide/results/final/mag
 ```
 
-**Corregir rutas del PDK en archivos .mag:**
+**Fix the PDK paths in the .mag files:**
 
-Los archivos `.mag` generados por OpenLane contienen variables `$PDKPATH` que deben reemplazarse por la ruta real:
+The `.mag` files generated by OpenLane contain `$PDKPATH` variables that must be replaced with the real path:
 
 ```bash
 sed -i 's|\$PDKPATH|/home/linux/.volare/sky130A|g' *.mag
 ```
 
-#### 5.4.2. Visualización del Layout en Magic
+#### 5.4.2. Viewing the Layout in Magic
 
-**Abrir el layout:**
+**Open the layout:**
 
 ```bash
 magic -T /home/linux/.volare/sky130A/libs.tech/magic/sky130A.tech femto.mag
 ```
 
-**Visualización del chip FemtoRV:**
+**FemtoRV chip view:**
 
-![Layout del chip FemtoRV en Magic](Documents/SPICE/spice.png)
-*Layout físico del procesador FemtoRV generado con OpenLane. Se observan las celdas estándar, interconexiones y estructura del chip.*
+![FemtoRV chip layout in Magic](Documents/SPICE/spice.png)
+*Physical layout of the FemtoRV processor generated with OpenLane. The standard cells, interconnections and chip structure can be seen.*
 
+#### 5.4.3. Parasitic Extraction
 
-
-
-
-
-#### 5.4.3. Extracción de Parásitos
-
-Dentro de la consola de Magic:
+Inside the Magic console:
 
 ```tcl
-# Extraer el circuito desde el layout
+# Extract the circuit from the layout
 extract all
 
-# Convertir la extracción a modelo SPICE
+# Convert the extraction into a SPICE model
 ext2spice cthresh 0 rthresh 0
 ext2spice
 ```
 
-**Archivos generados:**
-- `femto.ext` - Archivo de extracción intermedio
-- `femto.spice` - Netlist SPICE con parásitos RLC
+**Generated files:**
+- `femto.ext` - Intermediate extraction file
+- `femto.spice` - SPICE netlist with RLC parasitics
 
-A continuacion puede ver la imagen con los archivos intermedios generados
-![Contador de programa en entero ](Documents/SPICE/mag.png)
-*Se visualizar el contador de programa en entero y se puede ver los cambios que tiene el transcurso del tiempo.*
+The image below shows the generated intermediate files:
+![Program counter as an integer](Documents/SPICE/mag.png)
+*The program counter is shown as an integer, and its changes over time can be seen.*
 
-El archivo `femto.spice` contiene:
-- Subcircuitos de todas las celdas estándar
-- Capacitancias parásitas entre nodos
-- Resistencias de interconexión
-- Modelos de transistores del PDK
+The `femto.spice` file contains:
+- Subcircuits for all the standard cells
+- Parasitic capacitances between nodes
+- Interconnect resistances
+- PDK transistor models
 
 ---
 
-### 5.5. Flujo Alternativo: Tiny Tapeout GitHub Actions
+### 5.5. Alternative Flow: Tiny Tapeout GitHub Actions
 
-Para proyectos que utilizan la plataforma Tiny Tapeout, el flujo de síntesis y verificación se puede ejecutar automáticamente mediante GitHub Actions.
+For projects that use the Tiny Tapeout platform, the synthesis and verification flow can be run automatically through GitHub Actions.
 
-#### 5.5.1. Configuración del Repositorio
+#### 5.5.1. Repository Setup
 
-Al hacer push al repositorio del template de Tiny Tapeout, GitHub Actions ejecuta automáticamente:
-- Verificación de sintaxis
-- Síntesis con OpenLane
-- Generación de GDSII
-- Verificación DRC/LVS
+When pushing to the Tiny Tapeout template repository, GitHub Actions automatically runs:
+- Syntax checking
+- Synthesis with OpenLane
+- GDSII generation
+- DRC/LVS verification
 
-#### 5.5.2. Descarga de Artefactos
+#### 5.5.2. Downloading the Artifacts
 
-Una vez completado el workflow:
+Once the workflow finishes:
 
-1. Ir a la pestaña **Actions** en GitHub
-2. Seleccionar el run exitoso
-3. Descargar el artefacto `tt_submission`
+1. Go to the **Actions** tab on GitHub
+2. Select the successful run
+3. Download the `tt_submission` artifact
 
-**Contenido de `tt_submission`:**
+**Contents of `tt_submission`:**
 ```
 tt_submission/
-├── tt_um_femto.gds          # Layout final
+├── tt_um_femto.gds          # Final layout
 ├── femttt_um_femto.lef          # Abstract view
 ```
 
-![Artefactos de GitHub Actions](Documents/SPICE/Artifacs.png)
-*Artefactos generados por GitHub Actions tras ejecutar el flujo OpenLane en Tiny Tapeout.*
+![GitHub Actions artifacts](Documents/SPICE/Artifacs.png)
+*Artifacts generated by GitHub Actions after running the OpenLane flow on Tiny Tapeout.*
 
-#### 5.5.3. Extracción SPICE desde GDS
+#### 5.5.3. SPICE Extraction from GDS
 
-El archivo `.gds` descargado también puede ser procesado con Magic para extracción SPICE:
+The downloaded `.gds` file can also be processed with Magic for SPICE extraction:
 
 ```bash
-# Cargar el GDS en Magic
+# Load the GDS in Magic
 magic -T /home/linux/.volare/sky130A/libs.tech/magic/sky130A.tech femto.gds
 
-# Dentro de Magic:
+# Inside Magic:
 extract all
-# Luego de tener el archivo .ext
+# Once the .ext file exists
 ext2spice lvs
 ext2spice cthresh infinite
 ext2spice rthresh infinite
@@ -712,52 +705,52 @@ ext2spice
 
 ```
 
-Esto genera un netlist SPICE equivalente al del flujo local, pero basado directamente en el GDSII de fabricación.
+This generates a SPICE netlist equivalent to the one from the local flow, but based directly on the fabrication GDSII.
 
-A su vez tambien podemo visualizar el chip completo de tt_um_femto:
+We can also view the complete tt_um_femto chip:
 
-![Layout del chip FemtoRV en Magic con Tiny TypeOut](Documents/SPICE/tt_um_femto.png)
-*Layout físico del procesador FemtoRV generado con Tiny TypeOut. Se observan las celdas estándar, interconexiones y estructura del chip.*
+![FemtoRV chip layout in Magic with Tiny Tapeout](Documents/SPICE/tt_um_femto.png)
+*Physical layout of the FemtoRV processor generated with Tiny Tapeout. The standard cells, interconnections and chip structure can be seen.*
 
-Adicionalmente se pude utilziar la herramienta de viewer gds, del siguiente link: 
+Additionally, the GDS viewer tool at the following link can be used:
 https://gds-viewer.tinytapeout.com/
 
-Se obtiene la visualizacion del chip
+This gives the following view of the chip:
 
-![Layout del chip FemtoRV en Magic con Tiny TypeOut](Documents/SPICE/Viewer.png)
-*Layout físico del procesador FemtoRV generado con Tiny TypeOut visto desde GDS Viewer. Se observan las celdas estándar, interconexiones y estructura del chip.*
-
----
-
-### 5.6. SPICE Simulation & Analysis / Simulación y Análisis SPICE para Multiplicador de 4 Bits
-
-Para esta sección, se realizó el ejercicio de simulación con un chip de menor complejidad debido al tamaño y complejidad del FemtoRV. Por lo tanto, se aplicó el mismo proceso anterior, pero utilizando un **multiplicador de 4 bits**. A continuación, se presentan los resultados, el uso del Makefile y los programas de conversión de archivos.
-
-**De aquí en adelante, nos ubicaremos en la carpeta `mult_4_ASIC_Flow/`**, que contiene las subcarpetas `sim/` y `spice/`.
+![FemtoRV chip layout in the Tiny Tapeout GDS Viewer](Documents/SPICE/Viewer.png)
+*Physical layout of the FemtoRV processor generated with Tiny Tapeout, seen in the GDS Viewer. The standard cells, interconnections and chip structure can be seen.*
 
 ---
 
-#### 5.6.1. Generación del Layout y Extracción SPICE
+### 5.6. SPICE Simulation & Analysis for the 4-Bit Multiplier
 
-Al igual que con el FemtoRV, el archivo `.gds` del multiplicador de 4 bits se obtuvo mediante el template de **Tiny Tapeout** y el flujo automatizado de GitHub Actions.
+For this section, the simulation exercise was carried out with a less complex chip because of the size and complexity of FemtoRV. Therefore, the same process as above was applied, but using a **4-bit multiplier**. The results, the use of the Makefile and the file conversion programs are presented below.
 
-**Repositorio del proyecto:**  
+**From here on, we work in the `mult_4_ASIC_Flow/` folder**, which contains the `sim/` and `spice/` subfolders.
+
+---
+
+#### 5.6.1. Layout Generation and SPICE Extraction
+
+As with FemtoRV, the `.gds` file of the 4-bit multiplier was obtained using the **Tiny Tapeout** template and the automated GitHub Actions flow.
+
+**Project repository:**  
 🔗 [https://github.com/EstebanUnal-Hub/TT_Mult_4](https://github.com/EstebanUnal-Hub/TT_Mult_4)
 
-Tras descargar los artefactos generados, se procedió a cargar el layout en **Magic VLSI** para realizar la extracción del netlist SPICE con parásitos.
+After downloading the generated artifacts, the layout was loaded into **Magic VLSI** to extract the SPICE netlist with parasitics.
 
-**Layout físico del multiplicador de 4 bits:**
+**Physical layout of the 4-bit multiplier:**
 
-![Layout del Multiplicador de 4 bits](Documents/Mult_4/Magis.png)  
-*Layout del Multiplicador de 4 bits realizado con Magic VLSI. Se utilizaron comandos de extracción para generar el archivo `.spice`.*
+![4-bit multiplier layout](Documents/Mult_4/Magis.png)  
+*Layout of the 4-bit multiplier in Magic VLSI. Extraction commands were used to generate the `.spice` file.*
 
-**Proceso de extracción en Magic:**
+**Extraction process in Magic:**
 
 ```bash
 magic -T /home/linux/.volare/sky130A/libs.tech/magic/sky130A.tech tt_um_mult_4.gds
 ```
 
-Dentro de la consola de Magic:
+Inside the Magic console:
 
 ```tcl
 extract all
@@ -770,39 +763,39 @@ ext2spice scale off
 ext2spice
 ```
 
-Esto genera el archivo `tt_um_mult_4.spice`, que contiene el netlist con las capacitancias e inductancias parásitas extraídas del layout físico.
+This generates the `tt_um_mult_4.spice` file, which contains the netlist with the parasitic capacitances and inductances extracted from the physical layout.
 
 ---
 
-#### 5.6.2. Visualización del Layout en Tiny Tapeout Viewer
+#### 5.6.2. Viewing the Layout in the Tiny Tapeout Viewer
 
-Adicionalmente, el layout del multiplicador se puede visualizar en línea utilizando el **GDS Viewer** de Tiny Tapeout:
+Additionally, the multiplier layout can be viewed online using the Tiny Tapeout **GDS Viewer**:
 
 🔗 [https://gds-viewer.tinytapeout.com/](https://gds-viewer.tinytapeout.com/)
 
-**Vista del chip en el Viewer:**
+**Chip view in the Viewer:**
 
-![Viewer del Multiplicador](Documents/Mult_4/Viewer.png)  
-*Layout físico del chip multiplicador de 4 bits visto desde el GDS Viewer de Tiny Tapeout. Se observan las celdas estándar, interconexiones y la estructura completa del chip.*
+![Multiplier in the Viewer](Documents/Mult_4/Viewer.png)  
+*Physical layout of the 4-bit multiplier chip seen in the Tiny Tapeout GDS Viewer. The standard cells, interconnections and complete chip structure can be seen.*
 
 ---
 
-#### 5.6.3. Simulación Funcional con GTKWave
+#### 5.6.3. Functional Simulation with GTKWave
 
-Antes de realizar la simulación post-layout con Xyce, se verificó el comportamiento funcional del multiplicador mediante simulación RTL con **Icarus Verilog** y visualización en **GTKWave**.
+Before running the post-layout simulation with Xyce, the functional behavior of the multiplier was verified through RTL simulation with **Icarus Verilog** and visualization in **GTKWave**.
 
-**Señales de simulación funcional:**
+**Functional simulation signals:**
 
-![Simulación GTKWave del Multiplicador](Documents/Mult_4/GTKwave.png)  
-*Simulación funcional del multiplicador de 4 bits. Se observan las señales de entrada (operandos A y B), reloj, reset y las señales de salida del producto parcial (PP).*
+![Multiplier GTKWave simulation](Documents/Mult_4/GTKwave.png)  
+*Functional simulation of the 4-bit multiplier. The input signals (operands A and B), clock, reset and the partial product (PP) output signals can be seen.*
 
-Durante la simulación funcional se verificó que:
-- ✅ El multiplicador recibe correctamente los operandos de entrada
-- ✅ Las señales de control (clk, reset) operan adecuadamente
-- ✅ El resultado de la multiplicación es correcto
-- ✅ Las señales de salida se generan sin errores
+During the functional simulation it was verified that:
+- ✅ The multiplier correctly receives the input operands
+- ✅ The control signals (clk, reset) work properly
+- ✅ The multiplication result is correct
+- ✅ The output signals are generated without errors
 
-Al finalizar la simulación, se exportaron las señales de interés en formato `.tim` desde GTKWave para su posterior uso en la simulación SPICE:
+At the end of the simulation, the signals of interest were exported from GTKWave in `.tim` format for later use in the SPICE simulation:
 
 ```
 File → Export → Write TIM File As → tt_um_mult_4.tim
@@ -810,28 +803,28 @@ File → Export → Write TIM File As → tt_um_mult_4.tim
 
 ---
 
-#### 5.6.4. Conversión de Estímulos y Simulación con Xyce
+#### 5.6.4. Stimulus Conversion and Simulation with Xyce
 
-**Ubicación:** `mult_4_ASIC_Flow/spice/`
+**Location:** `mult_4_ASIC_Flow/spice/`
 
-Una vez extraído el netlist SPICE post-layout y generado el archivo `.tim` con los estímulos, se procedió a la conversión y simulación utilizando **Xyce**.
+Once the post-layout SPICE netlist was extracted and the `.tim` stimulus file generated, the conversion and simulation were carried out using **Xyce**.
 
-**Archivos Python de conversión:**
+**Python conversion files:**
 
-| Archivo | Descripción |
+| File | Description |
 |---------|-------------|
-| `tim_to_cir.py` | Convierte el archivo `.tim` a formato `.cir` con estímulos PWL |
-| `plot_mult.py` | Genera gráficas de análisis de resultados |
+| `tim_to_cir.py` | Converts the `.tim` file into `.cir` format with PWL stimuli |
+| `plot_mult.py` | Generates the results analysis plots |
 
-**Automatización con Makefile:**
+**Automation with the Makefile:**
 
 ```makefile
 ########################################################################################################
-##########     !!!!  IMPORTANTE     !!!!!                                                          #####
-#             XYCE NO SOPORTA LEVEL 3                                                              #####
-# Se debe modificar el archivo:                                                                       #
+##########     !!!!  IMPORTANT     !!!!!                                                           #####
+#             XYCE DOES NOT SUPPORT LEVEL 3                                                        #####
+# The following file must be modified:                                                                #
 # /usr/local/share/pdk/sky130A/libs.ref/sky130_fd_pr/spice/sky130_fd_pr__diode_pw2nd_05v5.model.spice #
-# colocando un comentario en la línea:                                                                #
+# by commenting out the line:                                                                         #
 # *+ level = 3.0                                                                                      #
 ########################################################################################################
 
@@ -857,131 +850,131 @@ clean:
 	rm -rf *.out *.vcd *.svg *.json *.raw *.cir
 ```
 
-**Ejecución del flujo completo:**
+**Running the full flow:**
 
 ```bash
 cd mult_4_ASIC_Flow/spice/
 
-# 1. Convertir estímulos TIM a formato CIR con PWL
+# 1. Convert the TIM stimuli to CIR format with PWL
 make tim_to_pwl
 
-# 2. Ejecutar simulación paralela con Xyce (4 procesadores)
+# 2. Run the parallel simulation with Xyce (4 processors)
 make xyce_tim
 
-# 3. Generar gráficas de análisis
+# 3. Generate the analysis plots
 make plot
 ```
 
-**Detalles de la conversión:**
+**Conversion details:**
 
-El script `tim_to_cir.py` lee el archivo `tt_um_mult_4.tim` exportado desde GTKWave y genera un archivo `tt_um_mult_4.cir` que incluye:
-- El netlist SPICE extraído del layout
-- Estímulos PWL (Piecewise Linear) para las señales de entrada
-- Configuración de análisis transitorio
-- Directivas de salida para análisis posterior
+The `tim_to_cir.py` script reads the `tt_um_mult_4.tim` file exported from GTKWave and generates a `tt_um_mult_4.cir` file that includes:
+- The SPICE netlist extracted from the layout
+- PWL (Piecewise Linear) stimuli for the input signals
+- Transient analysis configuration
+- Output directives for later analysis
 
 ---
 
-#### 5.6.5. Visualización y Análisis de Resultados
+#### 5.6.5. Results Visualization and Analysis
 
-Una vez completada la simulación con Xyce, se ejecuta el script de Python para generar las gráficas de análisis:
+Once the Xyce simulation finishes, the Python script is run to generate the analysis plots:
 
 ```bash
 python plot_mult.py
 ```
 
-Este script genera **tres gráficas principales** que verifican el correcto funcionamiento del multiplicador post-layout:
+This script generates **three main plots** that verify the correct post-layout operation of the multiplier:
 
 ---
 
-**1. Gráfica de Operandos (Operands):**
+**1. Operands Plot (Operands):**
 
-![Operandos de entrada](Documents/Mult_4/Operands.png)  
-*Señales de entrada del multiplicador. Se muestran los operandos de la multiplicación:*
-- **Operando A = 5** (binario: `0101`), representado en las señales `A[0]`, `A[1]`, `A[2]`, `A[3]` (siendo `A[0]` el bit menos significativo)
-- **Operando B = 13** (binario: `1101`), representado en las señales `B[0]`, `B[1]`, `B[2]`, `B[3]`
-- **Resultado esperado: 5 × 13 = 65**
-
----
-
-**2. Gráfica de Señales de Control y Salida (Signals):**
-
-![Señales de control y salida](Documents/Mult_4/Signals.png)  
-*Señales de control y resultado del multiplicador:*
-- **CLK:** Señal de reloj del sistema
-- **Reset:** Señal de reinicio
-- **Out_out (PP):** Señal de salida correspondiente al Producto Parcial (Partial Product) de 8 bits
-- **Resultado observado:** `01000001` (binario) = **65** (decimal) ✅
-
-Esta gráfica confirma que:
-- ✅ El reloj opera correctamente
-- ✅ El reset funciona apropiadamente
-- ✅ El resultado de la multiplicación (PP) es correcto: 5 × 13 = 65
+![Input operands](Documents/Mult_4/Operands.png)  
+*Multiplier input signals. The multiplication operands are shown:*
+- **Operand A = 5** (binary: `0101`), represented on the signals `A[0]`, `A[1]`, `A[2]`, `A[3]` (`A[0]` being the least significant bit)
+- **Operand B = 13** (binary: `1101`), represented on the signals `B[0]`, `B[1]`, `B[2]`, `B[3]`
+- **Expected result: 5 × 13 = 65**
 
 ---
 
-**3. Gráfica del Producto Parcial en Entero (MultResultPP):**
+**2. Control and Output Signals Plot (Signals):**
 
-![Producto parcial en entero](Documents/Mult_4/MultResultPP.png)  
-*Comportamiento del Producto Parcial (PP) en formato entero a lo largo del tiempo.*
+![Control and output signals](Documents/Mult_4/Signals.png)  
+*Multiplier control and result signals:*
+- **CLK:** System clock signal
+- **Reset:** Reset signal
+- **Out_out (PP):** Output signal corresponding to the 8-bit Partial Product
+- **Observed result:** `01000001` (binary) = **65** (decimal) ✅
 
-En esta gráfica se observa:
-- La evolución temporal de la señal de salida PP
-- Al finalizar el tiempo de ejecución (y la activación del `Done`), el valor de PP es **65** (decimal)
-- La estabilidad de la señal de salida tras la computación
-
----
-
-#### 5.6.6. Conclusiones de la Simulación Post-Layout
-
-Los resultados de la simulación SPICE post-layout demuestran que:
-
-✅ **El chip del multiplicador responde adecuadamente a las señales de entrada** (operandos A = 5, B = 13)  
-✅ **Las señales de salida funcionan correctamente**, generando el resultado esperado (PP = 65)  
-✅ **Los parásitos extraídos del layout no afectan la funcionalidad** del diseño  
-✅ **El timing del circuito es adecuado** para la frecuencia de operación configurada  
-✅ **La integridad de las señales se mantiene** a través de las interconexiones físicas del chip
-
-Estos resultados validan que el diseño del multiplicador de 4 bits está listo para fabricación, habiendo pasado exitosamente por todas las etapas del flujo ASIC, desde la simulación funcional RTL hasta la simulación post-layout con parásitos reales extraídos del GDSII.
+This plot confirms that:
+- ✅ The clock operates correctly
+- ✅ The reset works properly
+- ✅ The multiplication result (PP) is correct: 5 × 13 = 65
 
 ---
 
-## 6. Fabrication Results / Resultados de Fabricación
+**3. Partial Product as an Integer Plot (MultResultPP):**
 
-Después de completar el flujo ASIC descrito en este repositorio, nuestro diseño **FemtoRV UNAL** (`tt_um_femto`, procesador RISC-V) fue enviado al shuttle **TTSKY25B** de Tiny Tapeout. El chip fue fabricado en la tecnología **SkyWater 130 nm** y entregado junto con el kit de desarrollo de Tiny Tapeout, con el que se probó el procesador ya fabricado.
+![Partial product as an integer](Documents/Mult_4/MultResultPP.png)  
+*Behavior of the Partial Product (PP) in integer format over time.*
 
-### 6.1. Manufactured FemtoRV UNAL Chip / Chip FemtoRV UNAL Fabricado
+This plot shows:
+- The evolution over time of the PP output signal
+- At the end of the execution time (and when `Done` is asserted), the value of PP is **65** (decimal)
+- The stability of the output signal after the computation
+
+---
+
+#### 5.6.6. Post-Layout Simulation Conclusions
+
+The post-layout SPICE simulation results show that:
+
+✅ **The multiplier chip responds properly to the input signals** (operands A = 5, B = 13)  
+✅ **The output signals work correctly**, producing the expected result (PP = 65)  
+✅ **The parasitics extracted from the layout do not affect the functionality** of the design  
+✅ **The circuit timing is adequate** for the configured operating frequency  
+✅ **Signal integrity is maintained** across the chip's physical interconnections
+
+These results validate that the 4-bit multiplier design is ready for fabrication, having successfully passed through every stage of the ASIC flow, from RTL functional simulation to post-layout simulation with real parasitics extracted from the GDSII.
+
+---
+
+## 6. Fabrication Results
+
+After completing the ASIC flow described in this repository, our **FemtoRV UNAL** design (`tt_um_femto`, a RISC-V processor) was submitted to the Tiny Tapeout **TTSKY25B** shuttle. The chip was fabricated in **SkyWater 130 nm** technology and delivered together with the Tiny Tapeout development kit, which was used to test the fabricated processor.
+
+### 6.1. Manufactured FemtoRV UNAL Chip
 
 <table>
   <tr>
     <td align="center" width="50%">
       <img src="Documents/Artifact/femtorv_unal_devkit.jpeg" alt="Tiny Tapeout TTSKY25B Development Kit" width="320"><br>
-      <em>Kit de desarrollo Tiny Tapeout TTSKY25B (DK-ETR-SKY25B) con el chip FemtoRV UNAL</em>
+      <em>Tiny Tapeout TTSKY25B development kit (DK-ETR-SKY25B) with the FemtoRV UNAL chip</em>
     </td>
     <td align="center" width="50%">
       <img src="Documents/Artifact/femtorv_unal_demoboard.jpeg" alt="Tiny Tapeout Demoboard ETR with the QFN breakout for Sky130" width="420"><br>
-      <em>Demoboard ETR v3.2 con la tarjeta QFN breakout que contiene el FemtoRV UNAL</em>
+      <em>ETR v3.2 demoboard with the QFN breakout board that holds the FemtoRV UNAL</em>
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
       <img src="Documents/Artifact/femtorv_unal_chip.jpeg" alt="Close-up of the fabricated ASIC in its QFN package" width="420"><br>
-      <em>Detalle del ASIC fabricado (encapsulado QFN) que contiene el FemtoRV UNAL</em>
+      <em>Close-up of the fabricated ASIC (QFN package) that contains the FemtoRV UNAL</em>
     </td>
   </tr>
 </table>
 
-### 6.2. Demonstration Videos / Videos de Funcionamiento
+### 6.2. Demonstration Videos
 
-Los siguientes videos muestran el funcionamiento del procesador **FemtoRV UNAL** fabricado, ejecutándose sobre la demoboard de Tiny Tapeout:
+The following videos show the fabricated **FemtoRV UNAL** processor running on the Tiny Tapeout demoboard:
 
-* 🎥 [Video 1: Funcionamiento del FemtoRV UNAL](Documents/Artifact/Video1.mp4)
-* 🎥 [Video 2: Funcionamiento del FemtoRV UNAL](Documents/Artifact/Video2.mp4)
+* 🎥 [Video 1: FemtoRV UNAL in operation](Documents/Artifact/Video1.mp4)
+* 🎥 [Video 2: FemtoRV UNAL in operation](Documents/Artifact/Video2.mp4)
 
 ---
 
 
-## 7. References / Referencias
+## 7. References
 - [Github VLSI-UNAL Esteban](https://github.com/EstebanUnal-Hub/VLSI-UNAL)
 - [Github VLSI Camargo](https://github.com/cicamargoba/VLSI)
 - [Introduction to ASIC Flow](https://github.com/KanishR1/Introduction-to-ASIC-Flow)
@@ -994,17 +987,16 @@ Los siguientes videos muestran el funcionamiento del procesador **FemtoRV UNAL**
 - [Magic VLSI Layout Tool](http://opencircuitdesign.com/magic/)
 - [Xyce Parallel Electronic Simulator](https://xyce.sandia.gov/)
 - [PySpice Documentation](https://pypi.org/project/ltspice/)
-- [Repositorio original: Introduction to ASIC Flow](https://github.com/KanishR1/Introduction-to-ASIC-Flow)
-- [Pagina Web YOSYS](https://yosyshq.net/yosys/)
+- [Original repository: Introduction to ASIC Flow](https://github.com/KanishR1/Introduction-to-ASIC-Flow)
+- [YOSYS website](https://yosyshq.net/yosys/)
 - [Github Icarus verilog](https://steveicarus.github.io/iverilog/)
 - [Github OPENSTA](https://github.com/The-OpenROAD-Project/OpenSTA)
-- [Pagina Web GTKWAVE](https://gtkwave.sourceforge.net/)
+- [GTKWAVE website](https://gtkwave.sourceforge.net/)
 - [Github OpenLane](https://github.com/The-OpenROAD-Project/OpenLane)
-- [Pagina Ngspice](https://ngspice.sourceforge.io/)
+- [Ngspice website](https://ngspice.sourceforge.io/)
 - [Github OpenPDK](https://github.com/RTimothyEdwards/open_pdks)
 
 
 ---
 
 **Maintainers:** [Manuel Esteban Peña Choachi]  
-**Contact:** [mpenach@unal.edu.co]

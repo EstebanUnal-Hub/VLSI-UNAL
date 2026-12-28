@@ -955,17 +955,17 @@ Después de completar el flujo ASIC descrito en este repositorio, nuestro diseñ
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.37%20AM.jpeg" alt="Tiny Tapeout TTSKY25B Development Kit" width="320"><br>
+      <img src="Documents/Artifact/femtorv_unal_devkit.jpeg" alt="Tiny Tapeout TTSKY25B Development Kit" width="320"><br>
       <em>Kit de desarrollo Tiny Tapeout TTSKY25B (DK-ETR-SKY25B) con el chip FemtoRV UNAL</em>
     </td>
     <td align="center" width="50%">
-      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.38%20AM%20(1).jpeg" alt="Tiny Tapeout Demoboard ETR with the QFN breakout for Sky130" width="420"><br>
+      <img src="Documents/Artifact/femtorv_unal_demoboard.jpeg" alt="Tiny Tapeout Demoboard ETR with the QFN breakout for Sky130" width="420"><br>
       <em>Demoboard ETR v3.2 con la tarjeta QFN breakout que contiene el FemtoRV UNAL</em>
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.38%20AM.jpeg" alt="Close-up of the fabricated ASIC in its QFN package" width="420"><br>
+      <img src="Documents/Artifact/femtorv_unal_chip.jpeg" alt="Close-up of the fabricated ASIC in its QFN package" width="420"><br>
       <em>Detalle del ASIC fabricado (encapsulado QFN) que contiene el FemtoRV UNAL</em>
     </td>
   </tr>

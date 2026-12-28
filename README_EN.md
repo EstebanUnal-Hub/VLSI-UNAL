@@ -948,17 +948,17 @@ After completing the ASIC flow described in this repository, our **FemtoRV UNAL*
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.37%20AM.jpeg" alt="Tiny Tapeout TTSKY25B Development Kit" width="320"><br>
+      <img src="Documents/Artifact/femtorv_unal_devkit.jpeg" alt="Tiny Tapeout TTSKY25B Development Kit" width="320"><br>
       <em>Tiny Tapeout TTSKY25B development kit (DK-ETR-SKY25B) with the FemtoRV UNAL chip</em>
     </td>
     <td align="center" width="50%">
-      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.38%20AM%20(1).jpeg" alt="Tiny Tapeout Demoboard ETR with the QFN breakout for Sky130" width="420"><br>
+      <img src="Documents/Artifact/femtorv_unal_demoboard.jpeg" alt="Tiny Tapeout Demoboard ETR with the QFN breakout for Sky130" width="420"><br>
       <em>ETR v3.2 demoboard with the QFN breakout board that holds the FemtoRV UNAL</em>
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.38%20AM.jpeg" alt="Close-up of the fabricated ASIC in its QFN package" width="420"><br>
+      <img src="Documents/Artifact/femtorv_unal_chip.jpeg" alt="Close-up of the fabricated ASIC in its QFN package" width="420"><br>
       <em>Close-up of the fabricated ASIC (QFN package) that contains the FemtoRV UNAL</em>
     </td>
   </tr>

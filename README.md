@@ -1,5 +1,7 @@
 # FemtoRV Physical Implementation: ASIC Flow / Implementación Física de FemtoRV
 
+> 🌐 **Idioma / Language:** Español | [English](README_EN.md)
+
 Este repositorio documenta el proceso completo de diseño, síntesis e implementación física (RTL-to-GDS) del núcleo **FemtoRV**, un procesador basado en la arquitectura RISC-V. El objetivo de este proyecto es llevar una descripción de hardware (HDL) hasta un layout listo para fabricación. Además, se utiliza **Tiny Tapeout** con el fin de realizar la fabricación del chip.
 
 ---
@@ -941,6 +943,40 @@ Los resultados de la simulación SPICE post-layout demuestran que:
 ✅ **La integridad de las señales se mantiene** a través de las interconexiones físicas del chip
 
 Estos resultados validan que el diseño del multiplicador de 4 bits está listo para fabricación, habiendo pasado exitosamente por todas las etapas del flujo ASIC, desde la simulación funcional RTL hasta la simulación post-layout con parásitos reales extraídos del GDSII.
+
+---
+
+## 6. Fabrication Results / Resultados de Fabricación
+
+Después de completar el flujo ASIC descrito en este repositorio, nuestro diseño **FemtoRV UNAL** (`tt_um_femto`, procesador RISC-V) fue enviado al shuttle **TTSKY25B** de Tiny Tapeout. El chip fue fabricado en la tecnología **SkyWater 130 nm** y entregado junto con el kit de desarrollo de Tiny Tapeout, con el que se probó el procesador ya fabricado.
+
+### 6.1. Manufactured FemtoRV UNAL Chip / Chip FemtoRV UNAL Fabricado
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.37%20AM.jpeg" alt="Tiny Tapeout TTSKY25B Development Kit" width="320"><br>
+      <em>Kit de desarrollo Tiny Tapeout TTSKY25B (DK-ETR-SKY25B) con el chip FemtoRV UNAL</em>
+    </td>
+    <td align="center" width="50%">
+      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.38%20AM%20(1).jpeg" alt="Tiny Tapeout Demoboard ETR with the QFN breakout for Sky130" width="420"><br>
+      <em>Demoboard ETR v3.2 con la tarjeta QFN breakout que contiene el FemtoRV UNAL</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="Documents/Artifact/WhatsApp%20Image%202026-08-14%20at%2010.44.38%20AM.jpeg" alt="Close-up of the fabricated ASIC in its QFN package" width="420"><br>
+      <em>Detalle del ASIC fabricado (encapsulado QFN) que contiene el FemtoRV UNAL</em>
+    </td>
+  </tr>
+</table>
+
+### 6.2. Demonstration Videos / Videos de Funcionamiento
+
+Los siguientes videos muestran el funcionamiento del procesador **FemtoRV UNAL** fabricado, ejecutándose sobre la demoboard de Tiny Tapeout:
+
+* 🎥 [Video 1: Funcionamiento del FemtoRV UNAL](Documents/Artifact/Video1.mp4)
+* 🎥 [Video 2: Funcionamiento del FemtoRV UNAL](Documents/Artifact/Video2.mp4)
 
 ---
 
